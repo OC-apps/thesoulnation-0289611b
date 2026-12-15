@@ -1,7 +1,7 @@
 -- Run only after docs/busco-equipo.sql in a test DB; rolls back fixtures.
 begin;
 set local role service_role;
-do $
+do $$
 declare
  r jsonb; listed jsonb; p uuid; q uuid; a jsonb;
  ip text := repeat('1',64); secret text := repeat('a',64); zone_name text := 'America/Tijuana'; local_day date;
