@@ -1,7 +1,7 @@
 # Busco equipo — configuración y despliegue
 
 ## Base revisada y arquitectura
-La rama de producción es `recuperacion-independiente` del repositorio `OC-apps/thesoulnation-0289611b`. El sitio ya utiliza React 19, TanStack Start/Router, Vite, Tailwind 4, Cloudflare Workers y Supabase. No hace falta otro backend ni una cuenta de jugador. Se reutiliza el Worker y la base Supabase existente; coste incremental esperado $0 dentro de las cuotas de los planes actuales. No se garantiza tráfico ilimitado.
+La rama de producción es `recuperacion-independiente` del repositorio `OC-apps/thesoulnation-0289611b`. El sitio ya utiliza React 19, TanStack Start/Router, Vite, Tailwind 4, Cloudflare Workers y Supabase. No hace falta otro backend ni una cuenta de jugador para el tablero. El registro voluntario por correo utiliza Supabase Auth para acceder al grupo de WhatsApp. Se reutiliza el Worker y la base Supabase existente; coste incremental esperado $0 dentro de las cuotas de los planes actuales. No se garantiza tráfico ilimitado.
 
 La ruta `/busco-equipo` aparece en los accesos de la portada. Las peticiones van al endpoint del Worker de mismo origen `/api/busco-equipo`. El Worker valida las entradas y llama a una función SQL con la clave exclusivamente de servidor. La función filtra la caducidad por reloj del servidor, registra límites y entrega al cliente solo columnas públicas. La interfaz refresca cada 20 segundos cuando está visible y retira automáticamente las tarjetas vencidas cada segundo. Horarios UTC almacenados y conversión a hora local con Intl. En los horarios de hoy se exige una ventana dentro del mismo día de la zona del autor. Un horario fijo se activa únicamente en un día seleccionado y antes de finalizar su ventana; no se reactiva solo.
 
@@ -62,3 +62,16 @@ Para desarrollo local crea `.dev.vars` o las variables del entorno local (no las
 - Inspeccionar GET /api/busco-equipo: solo campos públicos y hora servidor. No hay números, IP, hashes ni tokens.
 - Reportar, verificar registro y límites por hora. Compartir tarjeta 1080×1920: Web Share si disponible; descarga PNG si no, enlace público para pegar en historia/estado. La imagen incluye dominio e ID; el enlace de una imagen no es clicable.
 - Verificar accesos antiguos: portada, roster, Soul News, StreamPack, Xplicit Cup, administración. No sustituir ningún recurso actual.
+
+
+## Registro opcional: comunidad de jugadores de Gears of War
+En /busco-equipo hay un acceso a la comunidad de jugadores distinto de la solicitud de ingreso al roster. Las publicaciones y los contactos del tablero siguen funcionando sin iniciar sesión. No se crean perfiles de roster ni se conceden permisos administrativos.
+
+1. Configura **LFG_COMMUNITY_WHATSAPP_URL** como secreto del Worker con el enlace de invitación HTTPS oficial (chat.whatsapp.com). No se agrega al repositorio.
+2. Configura **LFG_AUTH_PUBLISHABLE_KEY** con la clave pública sb_publishable_ del mismo proyecto indicado en SUPABASE_URL. Nunca uses una clave secreta o service_role en esta variable.
+3. En Supabase Auth, habilita el proveedor Email y permite nuevas altas. En URL Configuration permite exactamente https://thesoulnation.org/busco-equipo (y las URL de pruebas que controles). Conserva las demás URL existentes. El registro usa magic link con PKCE: el jugador debe abrir el correo en el mismo navegador en que lo solicitó.
+4. El proveedor Email necesita envío de correo operativo. Supabase limita su SMTP predeterminado, que no está diseñado para un público general; configura un SMTP autorizado para el dominio y comprueba la entrega. Revisa las cuotas y límites de Auth antes de abrir la comunidad. No hay nuevas tablas ni migraciones para Auth. Documentación: https://supabase.com/docs/guides/auth/auth-email-passwordless y https://supabase.com/docs/guides/auth/auth-smtp.
+5. Mantén las protecciones de Auth contra envíos abusivos. Si activas CAPTCHA en Auth, será necesario integrar el widget/token en el formulario antes de habilitarlo; esta versión no lo envía.
+6. Para validar, entra en incógnito, verifica correo, solicita el acceso y abre el grupo. Cierra sesión y verifica que el endpoint privado devuelve 401 sin sesión. El endpoint no devuelve la invitación en el GET público y valida la identidad y correo confirmado con Auth al solicitar acceso. No almacenar el link en el frontend ni en el listado público.
+
+Si faltan el link o las claves, el acceso indica que está en preparación; no se rompe el tablero. WhatsApp controla las altas reales. Una vez que un usuario recibe una invitación de grupo, puede reenviarla: activa la aprobación de nuevos miembros del grupo si necesitas moderación y rota el enlace si se difunde. No se automatizan mensajes ni se registran números de WhatsApp. La pertenencia al grupo no es una incorporación a The Soul Nation.

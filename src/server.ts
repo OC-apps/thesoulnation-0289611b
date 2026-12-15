@@ -73,6 +73,10 @@ export default {
         const { handleLfg } = await import("./lib/lfg.server");
         return await handleLfg(request, env);
       }
+      if (new URL(request.url).pathname === "/api/lfg-community") {
+        const { handleCommunity } = await import("./lib/lfg-community.server");
+        return await handleCommunity(request, env);
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

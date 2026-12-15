@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, Users, Clock3, Mic, MicOff, Share2, Flag, Copy, Radio, Plus, Check, ShieldCheck } from "lucide-react";
 import logo from "@/assets/soul-logo-official.png";
+import { LfgCommunity } from "@/components/lfg-community";
 
 export const Route = createFileRoute("/busco-equipo")({
   head:()=>({meta:[{title:"Busco equipo | The Soul Nation"},{name:"description",content:"Encuentra jugadores de Gears of War E-Day. Completa tu equipo de cuatro sin crear cuenta."},{name:"referrer",content:"no-referrer"}]}),
@@ -128,6 +129,7 @@ function BuscoEquipo(){
         <div className="mt-6 flex flex-wrap gap-2"><button className={primary} onClick={()=>setShowForm(v=>!v)}><Plus size={18}/> {showForm?"Cancelar":"Publicar equipo"}</button><a href="#tablero" className={secondary}><Users size={18}/> Ver equipos</a></div>
       </section>
       <div className="my-5 flex flex-wrap items-center gap-3 text-xs text-white/70"><ShieldCheck size={17} className="text-[#F05E07]"/> Sin registro · Caducidad automática · Contacto privado <span className="ml-auto">Hora local: {zone.replaceAll("_"," ")}</span></div>
+      <LfgCommunity />
       {notice&&<div role="status" className="sticky top-2 z-30 my-3 rounded-lg border border-[#F05E07]/40 bg-[#29182b] p-3 text-sm shadow-lg">{notice}<button onClick={()=>setNotice("")} className="ml-3 underline">Cerrar</button></div>}
       {showForm&&<section className={panel+" mb-6 p-4 sm:p-6"}><h2 className="mb-4 text-2xl font-bold">Publicar equipo</h2>
         <form onSubmit={publish} className="grid gap-4 sm:grid-cols-2">

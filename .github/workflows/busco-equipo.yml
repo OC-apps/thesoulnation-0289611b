@@ -16,6 +16,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run build
+      - name: Verify registered community access
+        run: bun test tests/lfg-community.test.ts
   database:
     runs-on: ubuntu-latest
     services:
