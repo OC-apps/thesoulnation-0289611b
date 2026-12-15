@@ -1,0 +1,42 @@
+name: Busco equipo — verification
+
+on:
+  push:
+    branches: [feature/busco-equipo]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create local Supabase-equivalent roles
+        run: psql -h localhost -U postgres -v ON_ERROR_STOP=1 -c 'create role anon; create role authenticated; create role service_role bypassrls;'
+      - name: Apply isolated schema
+        run: psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f docs/busco-equipo.sql
+      - name: Verify expiry, privacy, token and rate limits
+        run: psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/busco-equipo.sql

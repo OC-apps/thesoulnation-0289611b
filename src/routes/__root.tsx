@@ -135,6 +135,11 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const location = useLocation();
 
+  // Dedicated, lightweight matchmaking page; do not mount home-only effects or audio.
+  if (location.pathname === "/busco-equipo" || location.pathname === "/busco-equipo/") {
+    return <QueryClientProvider client={queryClient}><Outlet /></QueryClientProvider>;
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <div className="soul-global-gradient" aria-hidden="true" />
