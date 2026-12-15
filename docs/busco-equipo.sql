@@ -96,7 +96,7 @@ begin
    if p.kind<>'recurring' then raise exception 'No es un perfil recurrente'; end if;
    local_day:=(t at time zone p.zone)::date;
    if not extract(dow from local_day)::integer=any(p.days) then raise exception 'Hoy no está incluido en tus días de juego'; end if;
-   if p.state='active' and p.expires_at>t then return jsonb_build_object('post',public.lfg_public(p),'state',p.state,'already_active',true); end if;
+   if p.state='active' and p.expires_at>t then return jsonb_build_object('post',public.lfg_public(p),'state',p.state,'already_active',true,'days',p.days,'start_time',p.start_time,'end_time',p.end_time,'zone',p.zone); end if;
    p.starts_at:=(local_day+p.start_time) at time zone p.zone; p.expires_at:=(local_day+p.end_time) at time zone p.zone;
    if p.expires_at<=t then raise exception 'Tu horario de hoy ya terminó'; end if;
    update public.lfg_posts set starts_at=p.starts_at,expires_at=p.expires_at,state='active' where id=p.id returning * into p;

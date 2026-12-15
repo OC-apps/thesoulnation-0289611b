@@ -81,7 +81,7 @@ function BuscoEquipo(){
   },[]);
   async function manage(id:string,token:string,action="manage"){
     setBusy(action);setNotice("");
-    try {const r=await api(action,{id,token});if(r.post)setOwner({post:r.post,token,state:r.state||"inactive",days:r.days,start_time:r.start_time,end_time:r.end_time,zone:r.zone});if(action==="activate")setNotice("Tu equipo está publicado para hoy.");if(action==="close"||action==="full")setNotice("La publicación ya no aparece en el tablero.");await refresh();}
+    try {const r=await api(action,{id,token});if(r.post){const post=r.post;setOwner({post,token,state:r.state||"inactive",days:r.days,start_time:r.start_time,end_time:r.end_time,zone:r.zone});setSaved(previous=>{const list=[{id:post.id,token,gamertag:post.gamertag},...previous.filter(x=>x.id!==post.id)].slice(0,20);try{localStorage.setItem("tsn-lfg-owner",JSON.stringify(list));}catch{/* private link remains visible */}return list;});}if(action==="activate")setNotice("Tu equipo está publicado para hoy.");if(action==="close"||action==="full")setNotice("La publicación ya no aparece en el tablero.");await refresh();}
     catch(e){setNotice((e as Error).message);}finally{setBusy("");}
   }
   useEffect(()=>{
@@ -128,7 +128,7 @@ function BuscoEquipo(){
         <div className="mt-6 flex flex-wrap gap-2"><button className={primary} onClick={()=>setShowForm(v=>!v)}><Plus size={18}/> {showForm?"Cancelar":"Publicar equipo"}</button><a href="#tablero" className={secondary}><Users size={18}/> Ver equipos</a></div>
       </section>
       <div className="my-5 flex flex-wrap items-center gap-3 text-xs text-white/70"><ShieldCheck size={17} className="text-[#F05E07]"/> Sin registro · Caducidad automática · Contacto privado <span className="ml-auto">Hora local: {zone.replaceAll("_"," ")}</span></div>
-      {notice&&<div role="status" className="my-3 rounded-lg border border-[#F05E07]/40 bg-[#F05E07]/10 p-3 text-sm">{notice}<button onClick={()=>setNotice("")} className="ml-3 underline">Cerrar</button></div>}
+      {notice&&<div role="status" className="sticky top-2 z-30 my-3 rounded-lg border border-[#F05E07]/40 bg-[#29182b] p-3 text-sm shadow-lg">{notice}<button onClick={()=>setNotice("")} className="ml-3 underline">Cerrar</button></div>}
       {showForm&&<section className={panel+" mb-6 p-4 sm:p-6"}><h2 className="mb-4 text-2xl font-bold">Publicar equipo</h2>
         <form onSubmit={publish} className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-1.5 text-sm font-bold">Gamertag <input className={input} value={form.gamertag} onChange={e=>update("gamertag",e.target.value)} required minLength={2} maxLength={32} autoComplete="off" placeholder="Tu gamertag"/></label>

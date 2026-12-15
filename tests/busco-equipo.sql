@@ -1,9 +1,10 @@
 -- Run only after docs/busco-equipo.sql in a test DB; rolls back fixtures.
 begin;
-do $$
+set local role service_role;
+do $
 declare
  r jsonb; listed jsonb; p uuid; q uuid; a jsonb;
- ip text := repeat('1',64); secret text := repeat('a',64);
+ ip text := repeat('1',64); secret text := repeat('a',64); zone_name text := 'America/Tijuana'; local_day date;
 begin
  if has_table_privilege('anon','public.lfg_posts','SELECT')
  or has_table_privilege('authenticated','public.lfg_posts','SELECT')
@@ -42,6 +43,14 @@ begin
   if r->>'state'<>'active' then raise exception 'Activation failed'; end if;
   perform public.lfg_dispatch('close',jsonb_build_object('id',q,'token_hash',secret),ip);
  end if;
+ -- Today's local window must be converted to absolute timestamps, independent of visitor zone.
+ if (clock_timestamp() at time zone zone_name)::time >= '23:59'::time then zone_name:='Asia/Tokyo'; end if;
+ local_day:=(clock_timestamp() at time zone zone_name)::date;
+ r:=public.lfg_dispatch('publish',a||jsonb_build_object('gamertag','QA Today','kind','today','zone',zone_name,'start_time','00:00','end_time','23:59','whatsapp',''),repeat('9',64));
+ if (r->'post'->>'starts_at')::timestamptz is distinct from ((local_day+'00:00'::time) at time zone zone_name) or (r->'post'->>'expires_at')::timestamptz is distinct from ((local_day+'23:59'::time) at time zone zone_name) then raise exception 'Incorrect timezone conversion'; end if;
+ q:=(r->'post'->>'id')::uuid;
+ r:=public.lfg_dispatch('join',jsonb_build_object('id',q),repeat('9',64));
+ if r->>'whatsapp' is not null or r->>'gamertag'<>'QA Today' then raise exception 'Gamertag contact fallback failed'; end if;
  -- Distinct IPs, same normalized gamertag: fourth publication rejected.
  for i in 1..3 loop
   perform public.lfg_dispatch('publish',a||'{"gamertag":"QA Limit"}',repeat(i::text,64)||'');
@@ -49,6 +58,14 @@ begin
  begin
   perform public.lfg_dispatch('publish',a||'{"gamertag":"qa limit"}',repeat('8',64));
   raise exception 'TEST FAILED: exceeded gamertag quota';
+ exception when raise_exception then if sqlerrm not like 'Límite%' then raise; end if; end;
+ -- Same IP, different gamertags: sixth publication rejected.
+ for i in 1..5 loop
+  perform public.lfg_dispatch('publish',a||jsonb_build_object('gamertag','QA IP '||i),repeat('f',64));
+ end loop;
+ begin
+  perform public.lfg_dispatch('publish',a||'{"gamertag":"QA IP 6"}',repeat('f',64));
+  raise exception 'TEST FAILED: exceeded IP quota';
  exception when raise_exception then if sqlerrm not like 'Límite%' then raise; end if; end;
  raise notice 'Busco equipo SQL tests passed';
 end $$;
